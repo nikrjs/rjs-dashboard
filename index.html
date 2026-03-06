@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rae & Jerry's — KPI Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+  :root{
+    --gold:#C9A84C;--gold-light:#E8D5A0;
+    --bg:#0A0806;--bg2:#110E08;--bg3:#191410;--bg4:#221C12;--bg5:#2C2418;
+    --text:#F0E8D0;--text-dim:#A09070;--text-muted:#5A5040;
+    --green:#4CAF82;--red:#E05555;--blue:#5B8DD9;--amber:#E09A2B;
+    --border:rgba(201,168,76,0.13);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+
+  /* LOGIN */
+  .login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;}
+  .login-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:48px 44px;text-align:center;max-width:400px;width:90%;position:relative;overflow:hidden;}
+  .login-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+  .login-logo{width:56px;height:56px;background:var(--gold);border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:700;color:var(--bg);margin:0 auto 20px;}
+  .login-title{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:600;margin-bottom:6px;}
+  .login-sub{font-size:11px;font-family:'DM Mono',monospace;color:var(--text-muted);margin-bottom:32px;line-height:1.8;}
+  .login-sub strong{color:var(--text-dim);}
+  .google-btn{width:100%;background:white;color:#1f1f1f;border:none;padding:12px 20px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all 0.2s;font-family:'DM Sans',sans-serif;}
+  .google-btn:hover{background:#f0f0f0;transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,0,0,0.3);}
+  .login-note{margin-top:16px;font-size:10px;font-family:'DM Mono',monospace;color:var(--text-muted);}
+  .login-error{background:rgba(224,85,85,0.1);border:1px solid rgba(224,85,85,0.3);border-radius:8px;padding:10px 14px;margin-top:16px;font-size:11px;font-family:'DM Mono',monospace;color:var(--red);display:none;}
+
+  /* HEADER */
+  .header{background:rgba(17,14,8,0.97);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:0 28px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;}
+  .logo{display:flex;align-items:center;gap:11px;}
+  .logo-mark{width:32px;height:32px;background:var(--gold);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:12px;font-weight:700;color:var(--bg);}
+  .logo-name{font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:600;}
+  .logo-sub{font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;}
+  .header-center{display:flex;align-items:center;gap:8px;}
+  .report-sel,.week-sel{background:var(--bg3);border:1px solid var(--border);color:var(--text-dim);padding:5px 10px;border-radius:6px;font-size:11px;font-family:'DM Mono',monospace;cursor:pointer;max-width:220px;}
+  .week-sel{display:none;}
+  .header-right{display:flex;align-items:center;gap:10px;}
+  .role-badge{font-size:9px;font-family:'DM Mono',monospace;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;padding:3px 10px;border-radius:20px;}
+  .role-badge.owner    {background:rgba(201,168,76,0.15);color:var(--gold);   border:1px solid rgba(201,168,76,0.3);}
+  .role-badge.gm       {background:rgba(76,175,130,0.12);color:var(--green);  border:1px solid rgba(76,175,130,0.25);}
+  .role-badge.accountant{background:rgba(91,141,217,0.12);color:var(--blue); border:1px solid rgba(91,141,217,0.25);}
+  .role-badge.foh      {background:rgba(224,154,43,0.12); color:var(--amber); border:1px solid rgba(224,154,43,0.25);}
+  .role-badge.boh      {background:rgba(224,85,85,0.12);  color:var(--red);   border:1px solid rgba(224,85,85,0.25);}
+  .user-menu{position:relative;}
+  .user-btn{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:5px 10px;cursor:pointer;transition:all 0.2s;}
+  .user-btn:hover{border-color:var(--gold);}
+  .user-avatar{width:24px;height:24px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--bg);overflow:hidden;}
+  .user-avatar img{width:100%;height:100%;object-fit:cover;}
+  .user-name{font-size:11px;font-family:'DM Mono',monospace;color:var(--text-dim);max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .user-dropdown{position:absolute;top:calc(100%+6px);right:0;min-width:180px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:6px;z-index:300;display:none;}
+  .user-dropdown.show{display:block;}
+  .ud-item{padding:8px 12px;border-radius:6px;font-size:11px;font-family:'DM Mono',monospace;color:var(--text-dim);cursor:pointer;transition:background 0.15s;}
+  .ud-item:hover{background:var(--bg4);color:var(--text);}
+  .ud-item.danger:hover{color:var(--red);}
+  .ud-divider{height:1px;background:var(--border);margin:4px 0;}
+  .ud-email{padding:6px 12px;font-size:9px;color:var(--text-muted);font-family:'DM Mono',monospace;}
+  .lib-btn{background:var(--bg3);border:1px solid var(--border);color:var(--text-dim);padding:5px 12px;border-radius:6px;font-size:11px;font-family:'DM Mono',monospace;cursor:pointer;transition:all 0.2s;}
+  .lib-btn:hover,.lib-btn.open{border-color:var(--gold);color:var(--gold);background:rgba(201,168,76,0.08);}
+
+  /* DRAWER */
+  .drawer{position:fixed;top:54px;right:0;bottom:0;width:280px;background:var(--bg2);border-left:1px solid var(--border);z-index:150;transform:translateX(100%);transition:transform 0.28s cubic-bezier(0.4,0,0.2,1);display:flex;flex-direction:column;}
+  .drawer.open{transform:translateX(0);}
+  .drawer-hd{padding:14px 18px;border-bottom:1px solid var(--border);flex-shrink:0;}
+  .drawer-title{font-family:'Cormorant Garamond',serif;font-size:15px;margin-bottom:3px;}
+  .drawer-sub{font-size:9px;font-family:'DM Mono',monospace;color:var(--text-muted);line-height:1.7;}
+  .lib-list{flex:1;overflow-y:auto;padding:10px;}
+  .lib-grp{font-size:9px;font-family:'DM Mono',monospace;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);padding:8px 4px 4px;}
+  .lib-card{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:10px 12px;cursor:grab;transition:all 0.18s;user-select:none;display:flex;align-items:center;gap:9px;margin-bottom:5px;}
+  .lib-card:hover{border-color:rgba(201,168,76,0.35);background:var(--bg4);transform:translateX(-2px);}
+  .lib-card.placed{opacity:0.3;cursor:default;}
+  .lib-card.placed:hover{transform:none;border-color:var(--border);}
+  .lc-icon{font-size:15px;flex-shrink:0;}
+  .lc-info{flex:1;min-width:0;}
+  .lc-name{font-size:11px;font-weight:600;color:var(--text);}
+  .lc-src{font-size:9px;font-family:'DM Mono',monospace;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .lc-handle{font-size:11px;color:var(--text-muted);}
+  .lib-locked{font-size:9px;font-family:'DM Mono',monospace;color:var(--text-muted);padding:7px 10px;background:var(--bg4);border-radius:6px;margin:3px 0;display:flex;align-items:center;gap:5px;}
+
+  /* MAIN */
+  .main{padding:24px 28px;transition:margin-right 0.28s cubic-bezier(0.4,0,0.2,1);}
+  .main.shifted{margin-right:280px;}
+  .dash-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+  .dash-title{font-family:'Cormorant Garamond',serif;font-size:20px;}
+  .dash-title span{color:var(--gold);}
+  .dash-hint{font-size:10px;font-family:'DM Mono',monospace;color:var(--text-muted);}
+  .slabel{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+  .slabel::after{content:'';flex:1;height:1px;background:var(--border);}
+  .save-pill{font-size:9px;font-family:'DM Mono',monospace;color:var(--green);margin-left:10px;opacity:0;transition:opacity 0.3s;}
+  .save-pill.show{opacity:1;}
+  .dash-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:11px;min-height:160px;}
+  .kpi-card{background:var(--bg2);border:1px solid var(--border);border-radius:11px;padding:16px 15px;position:relative;overflow:hidden;transition:border-color 0.18s,transform 0.15s;animation:cin 0.28s cubic-bezier(0.4,0,0.2,1) both;}
+  @keyframes cin{from{opacity:0;transform:translateY(7px) scale(0.97)}to{opacity:1;transform:none}}
+  .kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:11px 11px 0 0;}
+  .kpi-card.ag::before{background:var(--green)}.kpi-card.ar::before{background:var(--red)}.kpi-card.ao::before{background:var(--gold)}.kpi-card.ab::before{background:var(--blue)}.kpi-card.am::before{background:var(--amber)}
+  .kpi-card:hover{border-color:rgba(201,168,76,0.3);transform:translateY(-1px);}
+  .card-rm{position:absolute;top:7px;right:7px;width:18px;height:18px;border-radius:4px;background:transparent;border:none;color:var(--text-muted);cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;opacity:0;transition:all 0.15s;}
+  .kpi-card:hover .card-rm{opacity:1;}
+  .card-rm:hover{background:rgba(224,85,85,0.15);color:var(--red);}
+  .card-lbl{font-size:9px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.11em;color:var(--text-muted);margin-bottom:9px;display:flex;align-items:center;gap:5px;}
+  .card-val{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;line-height:1;margin-bottom:6px;}
+  .cv-g{color:var(--green)}.cv-r{color:var(--red)}.cv-o{color:var(--gold)}.cv-w{color:var(--text)}.cv-b{color:var(--blue)}.cv-m{color:var(--amber)}
+  .card-bench{font-size:9px;font-family:'DM Mono',monospace;color:var(--text-muted);margin-bottom:6px;}
+  .spark{width:100%;height:34px;margin-top:4px;}
+  .drop-tgt{border:2px dashed rgba(201,168,76,0.2);border-radius:10px;min-height:110px;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:10px;font-family:'DM Mono',monospace;transition:all 0.18s;text-align:center;padding:16px;grid-column:1/-1;}
+  .drop-tgt.over{border-color:var(--gold);background:rgba(201,168,76,0.05);color:var(--gold);}
+  .state-box{text-align:center;padding:52px 20px;border:1px dashed rgba(201,168,76,0.12);border-radius:11px;grid-column:1/-1;}
+  .state-icon{font-size:36px;opacity:0.25;margin-bottom:10px;}
+  .state-title{font-family:'Cormorant Garamond',serif;font-size:17px;color:var(--text-dim);margin-bottom:5px;}
+  .state-sub{font-size:10px;font-family:'DM Mono',monospace;color:var(--text-muted);line-height:1.9;}
+  .ins-strip{margin-top:22px;display:flex;gap:9px;flex-wrap:wrap;}
+  .ins-chip{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 13px;display:flex;gap:8px;align-items:flex-start;flex:1;min-width:200px;max-width:360px;animation:cin 0.28s ease both;}
+  .ins-chip.alert{border-color:rgba(224,85,85,0.28)}.ins-chip.good{border-color:rgba(76,175,130,0.22)}.ins-chip.info{border-color:rgba(201,168,76,0.22)}
+  .ic-icon{font-size:15px;flex-shrink:0;}
+  .ic-body h4{font-size:11px;font-weight:600;color:var(--text);margin-bottom:2px;}
+  .ic-body p{font-size:9px;font-family:'DM Mono',monospace;color:var(--text-dim);line-height:1.7;}
+  .spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(201,168,76,0.2);border-top-color:var(--gold);border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  ::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">R&J</div>
+    <div class="login-title">Rae &amp; Jerry's</div>
+    <div class="login-sub">KPI Operations Dashboard<br><strong>Sign in with your @raeandjerrys.com account</strong></div>
+    <button class="google-btn" onclick="signInGoogle()">
+      <svg width="18" height="18" viewBox="0 0 24 24">
+        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+      </svg>
+      Continue with Google
+    </button>
+    <div class="login-error" id="loginError"></div>
+    <div class="login-note">Restricted to authorised @raeandjerrys.com accounts</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appShell" style="display:none">
+  <header class="header">
+    <div class="logo">
+      <div class="logo-mark">R&J</div>
+      <div><div class="logo-name">Rae &amp; Jerry's</div><div class="logo-sub">KPI Dashboard</div></div>
+    </div>
+    <div class="header-center">
+      <select class="report-sel" id="reportSel" onchange="onReportChange(this.value)"><option>Loading…</option></select>
+      <select class="week-sel" id="weekSel" onchange="onWeekChange(this.value)"></select>
+    </div>
+    <div class="header-right">
+      <span class="role-badge" id="roleBadge"></span>
+      <div class="user-menu">
+        <div class="user-btn" onclick="toggleUserMenu()">
+          <div class="user-avatar" id="userAvatar">?</div>
+          <span class="user-name" id="userName"></span>
+          <span style="font-size:9px;color:var(--text-muted)">▾</span>
+        </div>
+        <div class="user-dropdown" id="userDropdown">
+          <div class="ud-email" id="userEmail"></div>
+          <div class="ud-divider"></div>
+          <div class="ud-item" onclick="resetLayout()">↺ Reset my layout</div>
+          <div class="ud-divider"></div>
+          <div class="ud-item danger" onclick="doSignOut()">Sign out</div>
+        </div>
+      </div>
+      <button class="lib-btn" id="libBtn" onclick="toggleLib()">☰ Cards</button>
+    </div>
+  </header>
+
+  <div class="drawer" id="drawer">
+    <div class="drawer-hd">
+      <div class="drawer-title">Card Library</div>
+      <div class="drawer-sub" id="drawerSub">Your layout saves automatically.</div>
+    </div>
+    <div class="lib-list" id="libList"></div>
+  </div>
+
+  <main class="main" id="mainArea">
+    <div class="dash-bar">
+      <div style="display:flex;align-items:baseline;gap:4px">
+        <div class="dash-title" id="dashTitle">Select a report <span>above</span></div>
+        <span class="save-pill" id="savePill">✓ saved</span>
+      </div>
+      <div class="dash-hint" id="dashHint"></div>
+    </div>
+    <div class="slabel">My Dashboard</div>
+    <div class="dash-grid" id="dashGrid"></div>
+    <div class="slabel" style="margin-top:24px">Insights</div>
+    <div class="ins-strip" id="insStrip"></div>
+  </main>
+</div>
+
+<script type="module">
+import { initializeApp }  from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+import { getFirestore, collection, getDocs, getDoc, setDoc, doc, orderBy, query, limit, serverTimestamp }
+  from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut as fbSignOut, onAuthStateChanged }
+  from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+
+const fbCfg={apiKey:"AIzaSyDmQhwjWhsAtUBMlT21F01mU6LFMYk0yic",authDomain:"rjs-kpi-dashboard.firebaseapp.com",projectId:"rjs-kpi-dashboard",storageBucket:"rjs-kpi-dashboard.firebasestorage.app",messagingSenderId:"490643847127",appId:"1:490643847127:web:4cbc2af0c4e4eb34b0bd92"};
+const app  = initializeApp(fbCfg);
+const db   = getFirestore(app);
+const auth = getAuth(app);
+
+// ── EMAIL → ROLE MAP ──────────────────────────────────────────────
+// ⚠️  Add/change emails here as team grows
+const EMAIL_ROLES = {
+  // Owner — add your real personal email below
+  'nik@raeandjerrys.com':        'owner',
+  'youremail@gmail.com':         'owner',   // ← REPLACE with your personal Google email
+
+  // General Manager
+  'gm@raeandjerrys.com':         'gm',
+
+  // Accountants
+  'thomas@assante.com':          'accountant',
+  'dylan@assante.com':           'accountant',
+  'accounts@raeandjerrys.com':   'accountant',
+
+  // FOH
+  'foh@raeandjerrys.com':        'foh',
+
+  // BOH / Kitchen
+  'kitchen@raeandjerrys.com':    'boh',
+  'chef@raeandjerrys.com':       'boh',
+};
+
+function getRole(email) {
+  if (!email) return null;
+  const e = email.toLowerCase();
+  if (EMAIL_ROLES[e]) return EMAIL_ROLES[e];
+  if (e.endsWith('@raeandjerrys.com')) return 'gm'; // any @raeandjerrys.com → gm
+  return null; // blocked
+}
+
+const ROLE_LABELS = { owner:'Owner', gm:'General Manager', accountant:'Accountant', foh:'FOH Manager', boh:'BOH / Kitchen' };
+
+// ── CARD ACCESS PER ROLE ──────────────────────────────────────────
+const ROLE_CARDS = {
+  owner:      ['total_sales','food_sales','alcohol_pct','food_alc','discounts','cogs_pct','meat_cost','produce_cost','dairy_cost','seafood_cost','restaurant_supplies','labor_pct','foh_wages','boh_wages','prime_cost','ebitda','net_profit_margin','gross_profit','sga_total','credit_card','repairs','software_tech'],
+  gm:         ['total_sales','food_sales','alcohol_pct','food_alc','discounts','cogs_pct','meat_cost','labor_pct','foh_wages','boh_wages','prime_cost','ebitda','sga_total','credit_card','repairs'],
+  accountant: ['total_sales','cogs_pct','labor_pct','prime_cost','ebitda','net_profit_margin','gross_profit','sga_total','credit_card','repairs','software_tech','discounts','food_alc'],
+  foh:        ['total_sales','food_sales','alcohol_pct','food_alc','discounts','labor_pct','foh_wages','credit_card'],
+  boh:        ['cogs_pct','meat_cost','produce_cost','dairy_cost','seafood_cost','restaurant_supplies','food_sales','labor_pct','boh_wages'],
+};
+
+const ROLE_DEFAULTS = {
+  owner:      ['total_sales','cogs_pct','labor_pct','prime_cost','ebitda','net_profit_margin','alcohol_pct','discounts'],
+  gm:         ['total_sales','cogs_pct','labor_pct','prime_cost','ebitda','alcohol_pct','discounts'],
+  accountant: ['total_sales','ebitda','net_profit_margin','gross_profit','cogs_pct','labor_pct','sga_total'],
+  foh:        ['total_sales','food_sales','alcohol_pct','food_alc','discounts','foh_wages'],
+  boh:        ['cogs_pct','meat_cost','produce_cost','dairy_cost','seafood_cost','restaurant_supplies'],
+};
+
+// ── CARD DEFINITIONS ──────────────────────────────────────────────
+const CARDS = [
+  {id:'total_sales',      grp:'Revenue',            icon:'💰', name:'Net Sales',             src:'Total Sales',
+    compute(w,aw,ws){const v=g(w,'Total Sales'),tr=trd(aw,ws,'Total Sales');return{value:fmt$(v),color:'cv-o',accent:'ao',bench:'Weekly revenue',trend:tr};}},
+  {id:'food_sales',       grp:'Revenue',            icon:'🥩', name:'Food Sales',             src:'Food Sales',
+    compute(w,aw,ws){const v=g(w,'Food Sales'),ts=g(w,'Total Sales')||1,tr=trd(aw,ws,'Food Sales');return{value:fmt$(v),color:'cv-w',accent:'ao',bench:`${pc(v/ts)} of net sales`,trend:tr};}},
+  {id:'alcohol_pct',      grp:'Revenue',            icon:'🍷', name:'Alcohol Mix %',          src:'Total Alcohol Sales',
+    compute(w,aw,ws){const v=g(w,'Total Alcohol Sales'),ts=g(w,'Total Sales')||1,p=(v||0)/ts,tr=trd(aw,ws,'Total Alcohol Sales','Total Sales');return{value:pc(p),color:p>=0.25?'cv-g':'cv-m',accent:p>=0.25?'ag':'am',bench:'Target >25% of sales',trend:tr};}},
+  {id:'food_alc',         grp:'Revenue',            icon:'⚖️', name:'Food vs Alcohol',        src:'Food / Alcohol split',
+    compute(w,aw,ws){const food=g(w,'Food Sales')||0,alc=g(w,'Total Alcohol Sales')||0,tot=food+alc||1,tr=trd(aw,ws,'Total Alcohol Sales','Total Sales');return{value:`${Math.round(food/tot*100)}/${Math.round(alc/tot*100)}`,color:'cv-b',accent:'ab',bench:`Food ${fmt$(food)} · Alc ${fmt$(alc)}`,trend:tr};}},
+  {id:'discounts',        grp:'Revenue',            icon:'🏷️', name:'Discounts & Comps',      src:'Total Comps & Discounts',
+    compute(w,aw,ws){const v=Math.abs(g(w,'Total Comps & Discounts')||0),ts=g(w,'Total Sales')||1,p=v/ts,tr=trd(aw,ws,'Total Comps & Discounts');return{value:fmt$(v),color:p>0.03?'cv-r':'cv-m',accent:p>0.03?'ar':'am',bench:`${pc(p)} of sales · target <3%`,trend:tr};}},
+  {id:'cogs_pct',         grp:'Cost of Goods',      icon:'🍖', name:'COGS %',                 src:'Total Cost of Goods',
+    compute(w,aw,ws){const v=g(w,'Total Cost of Goods')||0,ts=g(w,'Total Sales')||1,p=v/ts,tr=trd(aw,ws,'Total Cost of Goods','Total Sales');return{value:pc(p),color:p>0.38?'cv-r':p>0.35?'cv-m':'cv-g',accent:p>0.38?'ar':p>0.35?'am':'ag',bench:'Target 28–35%',trend:tr};}},
+  {id:'meat_cost',        grp:'Cost of Goods',      icon:'🥩', name:'Meat Cost %',            src:'Meat Cost',
+    compute(w,aw,ws){const v=g(w,'Meat Cost')||0,ts=g(w,'Total Sales')||1,p=v/ts,tr=trd(aw,ws,'Meat Cost','Total Sales');return{value:pc(p),color:'cv-m',accent:'am',bench:`${fmt$(v)} · largest driver`,trend:tr};}},
+  {id:'produce_cost',     grp:'Cost of Goods',      icon:'🥦', name:'Produce Cost',           src:'Produce Cost',
+    compute(w,aw,ws){const v=g(w,'Produce Cost')||0,ts=g(w,'Total Sales')||1,tr=trd(aw,ws,'Produce Cost');return{value:fmt$(v),color:'cv-w',accent:'ab',bench:`${pc(v/ts)} of sales`,trend:tr};}},
+  {id:'dairy_cost',       grp:'Cost of Goods',      icon:'🧈', name:'Dairy Cost',             src:'Dairy Cost',
+    compute(w,aw,ws){const v=g(w,'Dairy Cost')||0,ts=g(w,'Total Sales')||1,tr=trd(aw,ws,'Dairy Cost');return{value:fmt$(v),color:'cv-w',accent:'ab',bench:`${pc(v/ts)} of sales`,trend:tr};}},
+  {id:'seafood_cost',     grp:'Cost of Goods',      icon:'🦞', name:'Seafood Cost',           src:'Seafood Cost',
+    compute(w,aw,ws){const v=g(w,'Seafood Cost')||0,ts=g(w,'Total Sales')||1,tr=trd(aw,ws,'Seafood Cost');return{value:fmt$(v),color:'cv-w',accent:'ab',bench:`${pc(v/ts)} of sales`,trend:tr};}},
+  {id:'restaurant_supplies',grp:'Cost of Goods',   icon:'🧴', name:'Restaurant Supplies',    src:'Total Restaurant Supplies',
+    compute(w,aw,ws){const v=Math.abs(g(w,'Total Restaurant Supplies')||0),ts=g(w,'Total Sales')||1,tr=trd(aw,ws,'Total Restaurant Supplies');return{value:fmt$(v),color:'cv-w',accent:'ab',bench:`${pc(v/ts)} of sales`,trend:tr};}},
+  {id:'labor_pct',        grp:'Labor',              icon:'👥', name:'Labor %',                src:'Total Labor Cost',
+    compute(w,aw,ws){const v=g(w,'Total Labor Cost')||0,ts=g(w,'Total Sales')||1,p=v/ts,tr=trd(aw,ws,'Total Labor Cost','Total Sales');return{value:pc(p),color:p>0.33?'cv-r':p>0.30?'cv-m':'cv-g',accent:p>0.33?'ar':p>0.30?'am':'ag',bench:'Target 28–33%',trend:tr};}},
+  {id:'foh_wages',        grp:'Labor',              icon:'🙋', name:'FOH Wages %',            src:'Total FOH Wages',
+    compute(w,aw,ws){const v=g(w,'Total FOH Wages')||0,ts=g(w,'Total Sales')||1,tr=trd(aw,ws,'Total FOH Wages','Total Sales');return{value:pc(v/ts),color:'cv-w',accent:'ab',bench:`${fmt$(v)} FOH wages`,trend:tr};}},
+  {id:'boh_wages',        grp:'Labor',              icon:'👨‍🍳', name:'BOH Wages %',           src:'Total BOH Wages',
+    compute(w,aw,ws){const v=g(w,'Total BOH Wages')||0,ts=g(w,'Total Sales')||1,tr=trd(aw,ws,'Total BOH Wages','Total Sales');return{value:pc(v/ts),color:'cv-w',accent:'ab',bench:`${fmt$(v)} BOH wages`,trend:tr};}},
+  {id:'prime_cost',       grp:'Labor',              icon:'⚡', name:'Prime Cost',             src:'COGS + Labor',
+    compute(w,aw,ws){const c=g(w,'Total Cost of Goods')||0,l=g(w,'Total Labor Cost')||0,ts=g(w,'Total Sales')||1,p=(c+l)/ts,tr=ws.map(wk=>{const d=aw[wk];return d?((g(d,'Total Cost of Goods')||0)+(g(d,'Total Labor Cost')||0))/(g(d,'Total Sales')||1):null;});return{value:pc(p),color:p>0.65?'cv-r':p>0.60?'cv-m':'cv-g',accent:p>0.65?'ar':p>0.60?'am':'ag',bench:'Target ≤65%',trend:tr};}},
+  {id:'ebitda',           grp:'Profitability',      icon:'📈', name:'EBITDA',                src:'EBITDA',
+    compute(w,aw,ws){const v=g(w,'EBITDA')||0,ts=g(w,'Total Sales')||1,tr=trd(aw,ws,'EBITDA');return{value:fmt$(v),color:v>0?'cv-g':'cv-r',accent:v>0?'ag':'ar',bench:`Margin: ${pc(v/ts)}`,trend:tr};}},
+  {id:'net_profit_margin',grp:'Profitability',      icon:'💹', name:'Net Profit Margin',     src:'Net Profit',
+    compute(w,aw,ws){const v=g(w,'Net Profit')||0,ts=g(w,'Total Sales')||1,p=v/ts,tr=trd(aw,ws,'Net Profit','Total Sales');return{value:pc(p),color:p>0.15?'cv-g':p>0.05?'cv-m':'cv-r',accent:p>0.15?'ag':p>0.05?'am':'ar',bench:`${fmt$(v)} · Target >15%`,trend:tr};}},
+  {id:'gross_profit',     grp:'Profitability',      icon:'🏆', name:'Gross Profit',          src:'Gross Profit after Prime Costs',
+    compute(w,aw,ws){const v=g(w,'Gross Profit after Prime Costs')||0,ts=g(w,'Total Sales')||1,tr=trd(aw,ws,'Gross Profit after Prime Costs');return{value:fmt$(v),color:'cv-g',accent:'ag',bench:`${pc(v/ts)} after prime cost`,trend:tr};}},
+  {id:'sga_total',        grp:'Operating Expenses', icon:'🏢', name:'SG&A Total',            src:'Total Operating Expense',
+    compute(w,aw,ws){const v=g(w,'Total Operating Expense')||0,ts=g(w,'Total Sales')||1,p=v/ts,tr=trd(aw,ws,'Total Operating Expense');return{value:fmt$(v),color:p>0.12?'cv-r':'cv-w',accent:p>0.12?'ar':'ab',bench:`${pc(p)} of sales`,trend:tr};}},
+  {id:'credit_card',      grp:'Operating Expenses', icon:'💳', name:'Credit Card Fees',      src:'Credit Card Commissions',
+    compute(w,aw,ws){const v=g(w,'Credit Card Commissions')||0,ts=g(w,'Total Sales')||1,tr=trd(aw,ws,'Credit Card Commissions');return{value:fmt$(v),color:'cv-w',accent:'ab',bench:`${pc(v/ts)} of sales`,trend:tr};}},
+  {id:'repairs',          grp:'Operating Expenses', icon:'🔧', name:'Repairs & Maintenance', src:'Repairs and Maintenance',
+    compute(w,aw,ws){const v=g(w,'Repairs and Maintenance')||0,ts=g(w,'Total Sales')||1,tr=trd(aw,ws,'Repairs and Maintenance');return{value:fmt$(v),color:v>1000?'cv-m':'cv-w',accent:v>1000?'am':'ab',bench:`${pc(v/ts)} of sales`,trend:tr};}},
+  {id:'software_tech',    grp:'Operating Expenses', icon:'💻', name:'Software & Tech',       src:'Software and Technology',
+    compute(w,aw,ws){const v=g(w,'Software and Technology')||0,ts=g(w,'Total Sales')||1,tr=trd(aw,ws,'Software and Technology');return{value:fmt$(v),color:'cv-w',accent:'ab',bench:`${pc(v/ts)} of sales`,trend:tr};}},
+];
+
+// ── STATE ─────────────────────────────────────────────────────────
+let currentUser=null,currentRole=null,activeDash=[],allReports=[],currentRpt=null,currentWeek=null,libOpen=false,dragId=null,saveTimer=null;
+
+// ── HELPERS ───────────────────────────────────────────────────────
+const g    = (w,k)  => w?.[k]??null;
+const fmt$ = n      => n==null?'—':'$'+Math.abs(Math.round(n)).toLocaleString('en-CA');
+const pc   = n      => n==null?'—':(n*100).toFixed(1)+'%';
+const esc  = s      => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function trd(aw,ws,key,dkey){return ws.map(wk=>{const d=aw[wk];if(!d)return null;const v=g(d,key);if(v==null)return null;return dkey?(v/(g(d,dkey)||1)):v;});}
+
+// ── AUTH ──────────────────────────────────────────────────────────
+window.signInGoogle = async () => {
+  const prov=new GoogleAuthProvider();
+  prov.setCustomParameters({prompt:'select_account'});
+  try {
+    const res=await signInWithPopup(auth,prov);
+    const role=getRole(res.user.email);
+    if(!role){await fbSignOut(auth);showErr(`Access denied for ${res.user.email}. Contact Nik to request access.`);}
+  } catch(e){if(e.code!=='auth/popup-closed-by-user')showErr(e.message);}
+};
+window.doSignOut = async()=>{await fbSignOut(auth);location.reload();};
+function showErr(m){const el=document.getElementById('loginError');el.textContent=m;el.style.display='block';}
+
+onAuthStateChanged(auth, async user=>{
+  if(!user){document.getElementById('loginScreen').style.display='flex';document.getElementById('appShell').style.display='none';return;}
+  const role=getRole(user.email);
+  if(!role){await fbSignOut(auth);showErr(`Access denied for ${user.email}.`);return;}
+  currentUser=user;currentRole=role;
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('appShell').style.display='block';
+  const rb=document.getElementById('roleBadge');rb.textContent=ROLE_LABELS[role];rb.className=`role-badge ${role}`;
+  document.getElementById('userName').textContent=user.displayName?.split(' ')[0]||user.email;
+  document.getElementById('userEmail').textContent=user.email;
+  const av=document.getElementById('userAvatar');
+  if(user.photoURL)av.innerHTML=`<img src="${user.photoURL}" alt="">`;
+  else av.textContent=(user.displayName||user.email)[0].toUpperCase();
+  await loadLayout();
+  await loadReports();
+  renderLib();
+});
+
+// ── LAYOUT PERSISTENCE ────────────────────────────────────────────
+async function loadLayout(){
+  try{
+    const snap=await getDoc(doc(db,`users/${currentUser.uid}/settings/dashboard`));
+    const allowed=ROLE_CARDS[currentRole]||[];
+    if(snap.exists()&&snap.data().activeDash) activeDash=snap.data().activeDash.filter(id=>allowed.includes(id));
+    else activeDash=[...(ROLE_DEFAULTS[currentRole]||[])];
+  }catch{activeDash=[...(ROLE_DEFAULTS[currentRole]||[])];}
+}
+async function saveLayout(){
+  if(!currentUser)return;
+  try{await setDoc(doc(db,`users/${currentUser.uid}/settings/dashboard`),{activeDash,role:currentRole,savedAt:serverTimestamp()});flashSaved();}catch{}
+}
+function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(saveLayout,1200);}
+function flashSaved(){const el=document.getElementById('savePill');el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2500);}
+window.resetLayout=async()=>{activeDash=[...(ROLE_DEFAULTS[currentRole]||[])];await saveLayout();renderAll();document.getElementById('userDropdown').classList.remove('show');};
+
+// ── USER MENU ─────────────────────────────────────────────────────
+window.toggleUserMenu=()=>document.getElementById('userDropdown').classList.toggle('show');
+document.addEventListener('click',e=>{if(!e.target.closest('.user-menu'))document.getElementById('userDropdown')?.classList.remove('show');});
+
+// ── REPORTS ───────────────────────────────────────────────────────
+async function loadReports(){
+  try{
+    const snap=await getDocs(query(collection(db,'restaurants/RJs_Winnipeg/uploads'),orderBy('uploadedAt','desc'),limit(30)));
+    allReports=snap.docs.map(d=>({id:d.id,...d.data()}));
+    const usable=allReports.filter(r=>r.reportType==='trailing12'||r.reportType==='weekvsprior');
+    const sel=document.getElementById('reportSel');
+    if(!usable.length){sel.innerHTML='<option>No reports — upload first</option>';return;}
+    sel.innerHTML=usable.map(r=>`<option value="${r.id}">${r.reportType==='trailing12'?'Trailing 12 · '+(r.dateRange||r.fileName):'Wk vs Prior · '+(r.weekEnding||r.fileName)}</option>`).join('');
+    onReportChange(usable[0].id);
+  }catch(e){console.error(e);}
+}
+window.onReportChange=id=>{
+  currentRpt=allReports.find(r=>r.id===id);currentWeek=null;
+  if(!currentRpt)return;
+  if(currentRpt.reportType==='trailing12'){
+    const ws=currentRpt.weeksSorted||[];
+    const wsel=document.getElementById('weekSel');
+    wsel.style.display='block';
+    wsel.innerHTML=ws.map((w,i)=>`<option value="${w}"${i===ws.length-1?' selected':''}>${w}</option>`).join('');
+    currentWeek=ws[ws.length-1];
+  }else{document.getElementById('weekSel').style.display='none';}
+  renderAll();
+};
+window.onWeekChange=wk=>{currentWeek=wk;renderAll();};
+
+function getWeekData(){
+  if(!currentRpt)return{weekData:{},allWeeks:{},weeksSorted:[]};
+  if(currentRpt.reportType==='trailing12'){
+    const aw=currentRpt.weeks||{},ws=currentRpt.weeksSorted||[];
+    return{weekData:aw[currentWeek]||aw[ws[ws.length-1]]||{},allWeeks:aw,weeksSorted:ws};
+  }
+  if(currentRpt.reportType==='weekvsprior'){
+    const wd={};Object.entries(currentRpt.plData||{}).forEach(([k,v])=>{wd[k]=v?.amount??v;});
+    const wk=currentRpt.weekEnding||'this week';
+    return{weekData:wd,allWeeks:{[wk]:wd},weeksSorted:[wk]};
+  }
+  return{weekData:{},allWeeks:{},weeksSorted:[]};
+}
+
+// ── RENDER ────────────────────────────────────────────────────────
+function renderAll(){
+  const{weekData,allWeeks,weeksSorted}=getWeekData();
+  const wk=currentWeek||(currentRpt?.weekEnding)||'—';
+  document.getElementById('dashTitle').innerHTML=`Week of <span>${wk}</span>`;
+  document.getElementById('dashHint').textContent=Object.keys(weekData).length?`${weeksSorted.length} wks of data · ${Object.keys(weekData).length} accounts · layout auto-saves`:'Upload a report via the Uploader tool';
+  renderDash(weekData,allWeeks,weeksSorted);
+  renderInsights(weekData,allWeeks,weeksSorted);
+  renderLib();
+}
+
+function renderDash(weekData,allWeeks,weeksSorted){
+  const grid=document.getElementById('dashGrid');
+  const allowed=ROLE_CARDS[currentRole]||[];
+  if(!activeDash.length){
+    grid.innerHTML=`<div class="state-box"><div class="state-icon">📊</div><div class="state-title">Dashboard empty</div><div class="state-sub">Open Cards → drag metrics here</div></div>`;
+    setupDrop();return;
+  }
+  let html='';
+  activeDash.forEach((id,i)=>{
+    if(!allowed.includes(id))return;
+    const def=CARDS.find(c=>c.id===id);if(!def)return;
+    const c=Object.keys(weekData).length?def.compute(weekData,allWeeks,weeksSorted):{value:'—',color:'cv-w',accent:'ao',bench:'Load a report above',trend:[]};
+    html+=`<div class="kpi-card ${c.accent}" style="animation-delay:${i*0.035}s">
+      <button class="card-rm" onclick="removeCard('${id}')">✕</button>
+      <div class="card-lbl">${def.icon} ${def.name}</div>
+      <div class="card-val ${c.color}">${c.value}</div>
+      <div class="card-bench">${c.bench}</div>
+      ${c.trend?.length>1?sparkSVG(c.trend,c.color):''}
+    </div>`;
+  });
+  html+=`<div class="drop-tgt" id="dropTgt">+ Drop cards from the library →</div>`;
+  grid.innerHTML=html;setupDrop();
+}
+
+function sparkSVG(data,colorCls){
+  const vals=data.filter(v=>v!=null);if(vals.length<2)return'';
+  const mn=Math.min(...vals),mx=Math.max(...vals),range=mx-mn||1;
+  const W=180,H=34,px=4,py=4;
+  const cmap={'cv-g':'#4CAF82','cv-r':'#E05555','cv-o':'#C9A84C','cv-m':'#E09A2B','cv-b':'#5B8DD9','cv-w':'#A09070'};
+  const stroke=cmap[colorCls]||'#C9A84C';
+  const pts=data.map((v,i)=>{if(v==null)return null;const x=px+(i/(data.length-1))*(W-px*2),y=H-py-((v-mn)/range)*(H-py*2);return{x,y};}).filter(Boolean);
+  const pathD=pts.map((p,i)=>`${i===0?'M':'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const fillD=pathD+` L${pts[pts.length-1].x},${H} L${pts[0].x},${H} Z`;
+  const last=pts[pts.length-1];
+  const gid='sg'+Math.random().toString(36).slice(2,6);
+  return`<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${stroke}" stop-opacity="0.2"/><stop offset="100%" stop-color="${stroke}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${fillD}" fill="url(#${gid})"/>
+    <path d="${pathD}" fill="none" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="2.5" fill="${stroke}"/>
+  </svg>`;
+}
+
+window.removeCard=id=>{activeDash=activeDash.filter(x=>x!==id);renderAll();scheduleSave();};
+
+function setupDrop(){
+  const grid=document.getElementById('dashGrid');
+  grid.addEventListener('dragover',e=>{e.preventDefault();document.getElementById('dropTgt')?.classList.add('over');});
+  grid.addEventListener('dragleave',()=>document.getElementById('dropTgt')?.classList.remove('over'));
+  grid.addEventListener('drop',e=>{
+    e.preventDefault();document.getElementById('dropTgt')?.classList.remove('over');
+    const id=e.dataTransfer.getData('text/plain')||dragId;
+    const allowed=ROLE_CARDS[currentRole]||[];
+    if(id&&!activeDash.includes(id)&&allowed.includes(id)){activeDash.push(id);renderAll();scheduleSave();}
+    dragId=null;
+  });
+}
+
+// ── LIBRARY ───────────────────────────────────────────────────────
+window.toggleLib=()=>{libOpen=!libOpen;document.getElementById('drawer').classList.toggle('open',libOpen);document.getElementById('mainArea').classList.toggle('shifted',libOpen);document.getElementById('libBtn').classList.toggle('open',libOpen);};
+
+function renderLib(){
+  const allowed=ROLE_CARDS[currentRole]||[];
+  const grps=[...new Set(CARDS.map(c=>c.grp))];
+  let html='';
+  grps.forEach(grp=>{
+    const inGrp=CARDS.filter(c=>c.grp===grp);
+    const visible=inGrp.filter(c=>allowed.includes(c.id));
+    const locked=inGrp.length-visible.length;
+    if(!visible.length)return;
+    html+=`<div class="lib-grp">${grp}</div>`;
+    visible.forEach(c=>{
+      const placed=activeDash.includes(c.id);
+      html+=`<div class="lib-card${placed?' placed':''}" id="lc_${c.id}" draggable="${!placed}" ondragstart="libDrag(event,'${c.id}')" title="${placed?'On dashboard':'Drag to add'}">
+        <div class="lc-icon">${c.icon}</div>
+        <div class="lc-info"><div class="lc-name">${c.name}</div><div class="lc-src">${c.src}</div></div>
+        <div class="lc-handle">${placed?'✓':'⠿'}</div>
+      </div>`;
+    });
+    if(locked>0)html+=`<div class="lib-locked">🔒 ${locked} card${locked>1?'s':''} not in your role</div>`;
+  });
+  document.getElementById('libList').innerHTML=html;
+  document.getElementById('drawerSub').textContent=`${allowed.length} cards available · layout auto-saves to your account`;
+}
+
+window.libDrag=(e,id)=>{dragId=id;e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData('text/plain',id);setTimeout(()=>document.getElementById('lc_'+id)?.classList.add('placed'),0);};
+
+// ── INSIGHTS ──────────────────────────────────────────────────────
+function renderInsights(weekData,allWeeks,weeksSorted){
+  const strip=document.getElementById('insStrip');
+  if(!Object.keys(weekData).length){strip.innerHTML='<div class="ins-chip info"><div class="ic-icon">💡</div><div class="ic-body"><h4>Load a report to see insights</h4><p>Select from the dropdown above.</p></div></div>';return;}
+  const allowed=ROLE_CARDS[currentRole]||[];
+  const ts=g(weekData,'Total Sales')||1;
+  const chips=[];
+  if(allowed.includes('ebitda')||allowed.includes('net_profit_margin')){
+    const v=g(weekData,'EBITDA')||g(weekData,'Net Profit')||0;
+    chips.push(v>0?{cls:'good',icon:'📈',title:`EBITDA ${fmt$(v)} · ${pc(v/ts)} margin`,text:'Profitable week. Maintain cost discipline.'}:{cls:'alert',icon:'📉',title:`Loss week — EBITDA ${fmt$(v)}`,text:'Prime cost consuming revenue. Review COGS and labor immediately.'});
+  }
+  if(allowed.includes('cogs_pct')){
+    const p=(g(weekData,'Total Cost of Goods')||0)/ts;
+    chips.push(p>0.35?{cls:'alert',icon:'🚨',title:`COGS ${pc(p)} — above 35%`,text:`Meat cost ${fmt$(g(weekData,'Meat Cost'))} is typically the main driver. Review GFS pricing.`}:{cls:'good',icon:'✅',title:`COGS ${pc(p)} — within target`,text:'Food cost controlled this week.'});
+  }
+  if(allowed.includes('alcohol_pct')){
+    const p=(g(weekData,'Total Alcohol Sales')||0)/ts;
+    chips.push(p<0.25?{cls:'info',icon:'🍷',title:`Alcohol ${pc(p)} — below 25%`,text:'Highest-margin category. Cocktail features and wine pairings can move this.'}:{cls:'good',icon:'🥂',title:`Alcohol ${pc(p)} — strong`,text:'Bar revenue healthy this week.'});
+  }
+  if(allowed.includes('discounts')&&Math.abs(g(weekData,'Total Comps & Discounts')||0)/ts>0.025)
+    chips.push({cls:'alert',icon:'🏷️',title:`Discounts ${pc(Math.abs(g(weekData,'Total Comps & Discounts')||0)/ts)} — monitor`,text:'Above 2.5% threshold. Review manager authorization.'});
+  strip.innerHTML=chips.slice(0,4).map(c=>`<div class="ins-chip ${c.cls}"><div class="ic-icon">${c.icon}</div><div class="ic-body"><h4>${c.title}</h4><p>${c.text}</p></div></div>`).join('');
+}
+</script>
+</body>
+</html>

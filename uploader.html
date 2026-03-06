@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rae & Jerry's — R365 Uploader</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+  :root {
+    --gold:#C9A84C;--gold-light:#E8D5A0;--bg:#0A0806;--bg2:#110E08;--bg3:#191410;--bg4:#221C12;
+    --text:#F0E8D0;--text-dim:#A09070;--text-muted:#5A5040;--green:#4CAF82;--red:#E05555;--blue:#5B8DD9;--border:rgba(201,168,76,0.13);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+  .header{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 32px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+  .logo{display:flex;align-items:center;gap:12px;}
+  .logo-mark{width:32px;height:32px;background:var(--gold);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:12px;font-weight:700;color:var(--bg);}
+  .logo-name{font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:600;}
+  .logo-sub{font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;}
+  .fpill{display:flex;align-items:center;gap:6px;font-family:'DM Mono',monospace;font-size:10px;color:var(--text-muted);}
+  .fdot{width:6px;height:6px;border-radius:50%;background:var(--text-muted);}
+  .fdot.on{background:var(--green);animation:fp 2s infinite;}
+  @keyframes fp{0%,100%{opacity:1}50%{opacity:0.4}}
+  .main{max-width:860px;margin:0 auto;padding:36px 32px;}
+  .drop-zone{border:2px dashed rgba(201,168,76,0.25);border-radius:14px;padding:52px 40px;text-align:center;background:var(--bg2);transition:all 0.2s;cursor:pointer;}
+  .drop-zone:hover,.drop-zone.over{border-color:var(--gold);background:rgba(201,168,76,0.04);}
+  .drop-icon{font-size:44px;opacity:0.5;margin-bottom:14px;}
+  .drop-title{font-family:'Cormorant Garamond',serif;font-size:21px;margin-bottom:7px;}
+  .drop-sub{font-size:11px;font-family:'DM Mono',monospace;color:var(--text-muted);line-height:2;margin-bottom:18px;}
+  .drop-formats{font-size:10px;font-family:'DM Mono',monospace;color:var(--text-muted);margin-top:14px;letter-spacing:0.05em;}
+  label.browse-btn{display:inline-block;background:var(--gold);color:var(--bg);padding:9px 26px;border-radius:7px;font-weight:600;font-size:13px;cursor:pointer;transition:all 0.2s;}
+  label.browse-btn:hover{background:var(--gold-light);}
+  #fileInput{display:none;}
+  .section-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:var(--text-muted);margin:24px 0 10px;display:flex;align-items:center;gap:10px;}
+  .section-label::after{content:'';flex:1;height:1px;background:var(--border);}
+  .queue{display:flex;flex-direction:column;gap:10px;}
+  .qi{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px 18px;display:grid;grid-template-columns:1fr auto;gap:12px;transition:border-color 0.2s;}
+  .qi.success{border-color:rgba(76,175,130,0.35);}
+  .qi.error{border-color:rgba(224,85,85,0.35);}
+  .qi.loading{border-color:rgba(201,168,76,0.35);}
+  .qi-left{display:flex;flex-direction:column;gap:7px;}
+  .qi-name{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;}
+  .badge{font-size:9px;font-family:'DM Mono',monospace;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:2px 8px;border-radius:4px;}
+  .badge.pl{background:rgba(201,168,76,0.15);color:var(--gold);}
+  .badge.t12{background:rgba(91,141,217,0.15);color:var(--blue);}
+  .badge.unknown{background:rgba(255,255,255,0.06);color:var(--text-muted);}
+  .qi-meta{font-size:10px;font-family:'DM Mono',monospace;color:var(--text-muted);display:flex;gap:14px;flex-wrap:wrap;}
+  .qi-preview{font-size:10px;font-family:'DM Mono',monospace;color:var(--text-muted);background:var(--bg3);border-radius:6px;padding:9px 12px;line-height:1.8;max-height:100px;overflow:hidden;border:1px solid rgba(255,255,255,0.03);}
+  .qi-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
+  .save-btn{background:var(--gold);color:var(--bg);border:none;padding:8px 16px;border-radius:6px;font-weight:600;font-size:12px;cursor:pointer;transition:all 0.2s;white-space:nowrap;}
+  .save-btn:hover{background:var(--gold-light);}
+  .save-btn:disabled{opacity:0.35;cursor:not-allowed;}
+  .rm-btn{background:transparent;border:1px solid rgba(255,255,255,0.07);color:var(--text-muted);padding:5px 10px;border-radius:5px;font-size:10px;cursor:pointer;transition:all 0.2s;}
+  .rm-btn:hover{border-color:var(--red);color:var(--red);}
+  .qi-status{font-size:10px;font-family:'DM Mono',monospace;text-align:right;}
+  .qi-status.success{color:var(--green);}
+  .qi-status.error{color:var(--red);}
+  .qi-status.loading{color:var(--gold);}
+  .prog{width:100%;height:3px;background:var(--bg4);border-radius:2px;overflow:hidden;display:none;margin-top:2px;}
+  .prog-fill{height:100%;background:var(--gold);border-radius:2px;transition:width 0.3s;}
+  .history-panel{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-top:32px;}
+  .hp-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+  .hp-title{font-family:'Cormorant Garamond',serif;font-size:15px;}
+  .hp-sub{font-size:10px;font-family:'DM Mono',monospace;color:var(--text-muted);}
+  .ref-btn{background:transparent;border:1px solid var(--border);color:var(--text-muted);padding:5px 10px;border-radius:5px;font-size:10px;font-family:'DM Mono',monospace;cursor:pointer;transition:all 0.2s;}
+  .ref-btn:hover{border-color:var(--gold);color:var(--gold);}
+  .hlist{max-height:280px;overflow-y:auto;}
+  .hrow{padding:11px 18px;border-bottom:1px solid rgba(255,255,255,0.03);display:grid;grid-template-columns:auto 1fr auto auto;gap:14px;align-items:center;font-size:11px;font-family:'DM Mono',monospace;}
+  .hrow:last-child{border-bottom:none;}
+  .hrow:hover{background:rgba(201,168,76,0.03);}
+  .h-name{color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .h-date{color:var(--text-muted);white-space:nowrap;}
+  .h-pts{color:var(--gold);text-align:right;}
+  .hempty{padding:36px;text-align:center;font-size:11px;font-family:'DM Mono',monospace;color:var(--text-muted);}
+  .spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(201,168,76,0.2);border-top-color:var(--gold);border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .toast{position:fixed;bottom:22px;right:22px;background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:12px 18px;font-size:12px;font-family:'DM Mono',monospace;box-shadow:0 8px 32px rgba(0,0,0,0.5);transform:translateY(60px);opacity:0;transition:all 0.3s;z-index:999;max-width:340px;}
+  .toast.show{transform:translateY(0);opacity:1;}
+  .toast.success{border-color:rgba(76,175,130,0.4);}
+  .toast.error{border-color:rgba(224,85,85,0.4);}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="logo">
+    <div class="logo-mark">R&J</div>
+    <div>
+      <div class="logo-name">Rae &amp; Jerry's — R365 Uploader</div>
+      <div class="logo-sub">Restaurant365 → Firebase Pipeline</div>
+    </div>
+  </div>
+  <div class="fpill"><div class="fdot" id="fDot"></div><span id="fStatus">Connecting…</span></div>
+</header>
+
+<main class="main">
+  <div class="drop-zone" id="dropZone"
+       ondragover="dOver(event)" ondragleave="dLeave()" ondrop="dDrop(event)">
+    <input type="file" id="fileInput" accept=".csv,.txt,.tsv" multiple onchange="handleFiles(this.files)">
+    <div class="drop-icon">📂</div>
+    <div class="drop-title">Drop any R365 export here</div>
+    <div class="drop-sub">
+      Detects format automatically — Week vs Prior <em>or</em> Trailing 12 Weeks<br>
+      Parses and saves to Firebase with full week-by-week data
+    </div>
+    <label class="browse-btn" for="fileInput">Browse Files</label>
+    <div class="drop-formats">Accepts .csv · .tsv · .txt</div>
+  </div>
+
+  <div id="queueSection" style="display:none">
+    <div class="section-label">Detected Reports</div>
+    <div class="queue" id="queue"></div>
+  </div>
+
+  <div class="history-panel">
+    <div class="hp-header">
+      <div><div class="hp-title">Upload History</div><div class="hp-sub" id="hpSub">Loading…</div></div>
+      <button class="ref-btn" onclick="loadHistory()">↻ Refresh</button>
+    </div>
+    <div class="hlist" id="hlist"><div class="hempty"><span class="spinner"></span></div></div>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+import { getFirestore, collection, addDoc, getDocs, orderBy, query, limit, serverTimestamp }
+  from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+
+const fb = { apiKey:"AIzaSyDmQhwjWhsAtUBMlT21F01mU6LFMYk0yic",authDomain:"rjs-kpi-dashboard.firebaseapp.com",projectId:"rjs-kpi-dashboard",storageBucket:"rjs-kpi-dashboard.firebasestorage.app",messagingSenderId:"490643847127",appId:"1:490643847127:web:4cbc2af0c4e4eb34b0bd92" };
+const app = initializeApp(fb);
+const db  = getFirestore(app);
+
+document.getElementById('fDot').classList.add('on');
+document.getElementById('fStatus').textContent = 'Firebase Connected';
+document.getElementById('fStatus').style.color = 'var(--green)';
+
+// ── DRAG / DROP ───────────────────────────────────────────────────
+window.dOver  = e => { e.preventDefault(); document.getElementById('dropZone').classList.add('over'); };
+window.dLeave = ()  => document.getElementById('dropZone').classList.remove('over');
+window.dDrop  = e  => { e.preventDefault(); dLeave(); handleFiles(e.dataTransfer.files); };
+
+window.handleFiles = files => {
+  document.getElementById('queueSection').style.display = 'block';
+  Array.from(files).forEach(f => {
+    const r = new FileReader();
+    r.onload = e => addToQueue(f, e.target.result);
+    r.readAsText(f);
+  });
+};
+
+// ── DETECT FORMAT ─────────────────────────────────────────────────
+function detect(text) {
+  const top = text.split('\n').slice(0,4).join(' ');
+  if (/Trailing\s+12/i.test(top))  return 'trailing12';
+  if (/Week vs Prior/i.test(top))  return 'weekvsprior';
+  if (/Profit.*Loss/i.test(top))   return 'weekvsprior'; // fallback P&L
+  return 'unknown';
+}
+
+// ── PARSE: Trailing 12 Weeks ──────────────────────────────────────
+// Returns { weeks: { "12/21/2025": { "Food Sales": 104434, ... }, ... }, weeksSorted: [...] }
+function parseTrailing12(text) {
+  const lines = text.split('\n');
+  const weeks = {};
+  const weekOrder = [];
+  const seenWeeks = new Set();
+
+  // Extract date range header
+  let dateRange = null;
+  for (let i = 0; i < Math.min(5, lines.length); i++) {
+    const m = lines[i].match(/(\d+)\s+Weeks?\s+Ending\s+([\d\/]+)/i);
+    if (m) { dateRange = `${m[1]} Weeks Ending ${m[2]}`; break; }
+  }
+
+  lines.forEach(line => {
+    // Handle both comma and tab separated
+    const delim = line.includes('\t') ? '\t' : ',';
+    // Remove BOM and split, handling quoted CSV fields
+    const cols = parseCSVLine(line, delim);
+    if (cols.length < 7) return;
+
+    const weekRaw = cols[1]?.trim();
+    const account = cols[5]?.trim();
+    const amtRaw  = cols[6]?.trim().replace(/[",]/g, '');
+
+    if (!weekRaw?.startsWith('Week End')) return;
+    if (!account || !amtRaw) return;
+
+    const amt = parseFloat(amtRaw);
+    if (isNaN(amt)) return;
+
+    // Normalize week key to M/D/YYYY
+    const weekKey = weekRaw.replace(/^Week End\s+/i, '').trim();
+
+    if (!seenWeeks.has(weekKey)) {
+      seenWeeks.add(weekKey);
+      weekOrder.push(weekKey);
+    }
+    if (!weeks[weekKey]) weeks[weekKey] = {};
+    weeks[weekKey][account] = amt;
+  });
+
+  // Sort weeks chronologically
+  const weeksSorted = weekOrder.sort((a, b) => new Date(a) - new Date(b));
+
+  return { weeks, weeksSorted, dateRange, dataPoints: Object.keys(weeks).length * 7 };
+}
+
+// ── PARSE: Week vs Prior ──────────────────────────────────────────
+function parseWeekVsPrior(text) {
+  const lines = text.split('\n');
+  const actual = {}, prior = {};
+  let weekEnding = null;
+
+  const wm = text.match(/Week Ending\s+([\d\/]+)/i);
+  if (wm) weekEnding = wm[1];
+
+  const delim = text.includes('\t') ? '\t' : ',';
+
+  lines.forEach(line => {
+    const cols = parseCSVLine(line, delim);
+    if (cols.length < 7) return;
+    const type    = cols[1]?.trim();
+    const account = cols[5]?.trim();
+    const amtRaw  = cols[6]?.trim().replace(/[",]/g, '');
+    const pctRaw  = cols[7]?.trim().replace('%', '');
+    if (!account || !amtRaw) return;
+    if (type !== 'Actual' && type !== 'Prior') return;
+    const amt = parseFloat(amtRaw);
+    const pct = parseFloat(pctRaw);
+    if (isNaN(amt)) return;
+    if (type === 'Actual') actual[account] = { amount: amt, pct: isNaN(pct) ? null : pct/100 };
+    if (type === 'Prior')  prior[account]  = { amount: amt, pct: isNaN(pct) ? null : pct/100 };
+  });
+
+  return { plData: actual, priorData: prior, weekEnding, dataPoints: Object.keys(actual).length };
+}
+
+// ── CSV line parser (handles quoted fields with commas) ───────────
+function parseCSVLine(line, delim) {
+  if (delim === '\t') return line.split('\t').map(c => c.trim());
+  const result = [];
+  let cur = '', inQuote = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') { inQuote = !inQuote; }
+    else if (ch === ',' && !inQuote) { result.push(cur.trim()); cur = ''; }
+    else { cur += ch; }
+  }
+  result.push(cur.trim());
+  return result;
+}
+
+// ── QUEUE ─────────────────────────────────────────────────────────
+let qItems = {};
+
+function addToQueue(file, text) {
+  const id  = Date.now() + '_' + Math.random().toString(36).slice(2,7);
+  const fmt = detect(text);
+  let parsed, label, badgeCls, meta;
+
+  if (fmt === 'trailing12') {
+    parsed   = parseTrailing12(text);
+    label    = 'Trailing 12 Weeks';
+    badgeCls = 't12';
+    meta     = `${parsed.weeksSorted.length} weeks · ${Object.values(parsed.weeks).reduce((s,w)=>s+Object.keys(w).length,0)} data points · ${parsed.dateRange||''}`;
+  } else if (fmt === 'weekvsprior') {
+    parsed   = parseWeekVsPrior(text);
+    label    = 'Week vs Prior';
+    badgeCls = 'pl';
+    meta     = `Week ending ${parsed.weekEnding||'?'} · ${parsed.dataPoints} accounts`;
+  } else {
+    parsed   = { dataPoints: 0 };
+    label    = 'Unknown Format';
+    badgeCls = 'unknown';
+    meta     = 'Could not detect format — will store raw';
+  }
+
+  qItems[id] = { file, text, fmt, parsed };
+
+  const div = document.createElement('div');
+  div.className = 'qi'; div.id = 'qi_'+id;
+  div.innerHTML = `
+    <div class="qi-left">
+      <div class="qi-name">📄 ${esc(file.name)} <span class="badge ${badgeCls}">${label}</span></div>
+      <div class="qi-meta">${esc(meta)} · ${(file.size/1024).toFixed(1)} KB</div>
+      <div class="qi-preview">${esc(text.split('\n').slice(0,5).join('\n'))}</div>
+    </div>
+    <div class="qi-right">
+      <button class="save-btn" id="sbtn_${id}" onclick="save('${id}')">↑ Save to Firebase</button>
+      <button class="rm-btn" onclick="remove('${id}')">Remove</button>
+      <div class="qi-status" id="qs_${id}"></div>
+      <div class="prog" id="prog_${id}"><div class="prog-fill" id="pf_${id}" style="width:0%"></div></div>
+    </div>`;
+  document.getElementById('queue').appendChild(div);
+}
+
+window.remove = id => {
+  document.getElementById('qi_'+id)?.remove();
+  delete qItems[id];
+};
+
+// ── SAVE TO FIREBASE ──────────────────────────────────────────────
+window.save = async id => {
+  const item = qItems[id];
+  if (!item) return;
+
+  const btn  = document.getElementById('sbtn_'+id);
+  const qs   = document.getElementById('qs_'+id);
+  const qi   = document.getElementById('qi_'+id);
+  const prog = document.getElementById('prog_'+id);
+  const pf   = document.getElementById('pf_'+id);
+
+  btn.disabled = true; btn.textContent = 'Saving…';
+  qi.className = 'qi loading'; qs.className = 'qi-status loading';
+  qs.textContent = 'Writing to Firestore…';
+  prog.style.display = 'block'; pf.style.width = '30%';
+
+  try {
+    const docData = {
+      fileName:    item.file.name,
+      fileSize:    item.file.size,
+      reportType:  item.fmt,
+      uploadedAt:  serverTimestamp(),
+      restaurant:  'RJs_Winnipeg',
+    };
+
+    if (item.fmt === 'trailing12') {
+      docData.reportLabel  = 'Trailing 12 Weeks';
+      docData.dateRange    = item.parsed.dateRange || null;
+      docData.weeksSorted  = item.parsed.weeksSorted;
+      docData.weeks        = item.parsed.weeks;       // { "12/21/2025": { "Food Sales": 104434, ... } }
+      docData.dataPoints   = Object.values(item.parsed.weeks).reduce((s,w)=>s+Object.keys(w).length,0);
+    } else if (item.fmt === 'weekvsprior') {
+      docData.reportLabel  = 'Week vs Prior';
+      docData.weekEnding   = item.parsed.weekEnding || null;
+      docData.plData       = item.parsed.plData;      // { "Food Sales": { amount, pct }, ... }
+      docData.priorData    = item.parsed.priorData;
+      docData.dataPoints   = item.parsed.dataPoints;
+    } else {
+      docData.reportLabel  = 'Unknown';
+      docData.rawText      = item.text.slice(0, 100000);
+      docData.dataPoints   = 0;
+    }
+
+    pf.style.width = '70%';
+
+    const ref = await addDoc(collection(db, 'restaurants/RJs_Winnipeg/uploads'), docData);
+
+    pf.style.width = '100%';
+    qi.className = 'qi success'; qs.className = 'qi-status success';
+    qs.textContent = `✓ Saved · ${ref.id.slice(0,8)}…`;
+    btn.textContent = '✓ Saved';
+    showToast(`✓ ${item.file.name} saved to Firebase`, 'success');
+    setTimeout(loadHistory, 800);
+
+  } catch(err) {
+    qi.className = 'qi error'; qs.className = 'qi-status error';
+    qs.textContent = `⚠ ${err.message}`;
+    btn.textContent = 'Retry'; btn.disabled = false;
+    pf.style.background = 'var(--red)'; pf.style.width = '100%';
+    showToast('Error: ' + err.message, 'error');
+    console.error(err);
+  }
+};
+
+// ── HISTORY ───────────────────────────────────────────────────────
+window.loadHistory = async () => {
+  const list = document.getElementById('hlist');
+  list.innerHTML = '<div class="hempty"><span class="spinner"></span></div>';
+  try {
+    const q    = query(collection(db,'restaurants/RJs_Winnipeg/uploads'), orderBy('uploadedAt','desc'), limit(30));
+    const snap = await getDocs(q);
+    document.getElementById('hpSub').textContent = `${snap.size} reports stored`;
+    if (snap.empty) { list.innerHTML = '<div class="hempty">No uploads yet.</div>'; return; }
+
+    const badges = { trailing12:'t12', weekvsprior:'pl', unknown:'unknown' };
+    const labels = { trailing12:'Trailing 12', weekvsprior:'Wk vs Prior', unknown:'Other' };
+
+    list.innerHTML = snap.docs.map(d => {
+      const r  = d.data();
+      const ts = r.uploadedAt?.toDate?.()?.toLocaleString('en-CA',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})||'—';
+      const badge = badges[r.reportType]||'unknown';
+      const label = labels[r.reportType]||r.reportType;
+      const desc  = r.weekEnding ? `Week Ending ${r.weekEnding}` : (r.dateRange||r.fileName||'—');
+      return `<div class="hrow">
+        <span class="badge ${badge}">${label}</span>
+        <span class="h-name">${esc(r.fileName||'—')} · <span style="color:var(--text-muted)">${esc(desc)}</span></span>
+        <span class="h-date">${ts}</span>
+        <span class="h-pts">${r.dataPoints||'?'} pts</span>
+      </div>`;
+    }).join('');
+  } catch(err) {
+    list.innerHTML = `<div class="hempty" style="color:var(--red)">⚠ ${err.message}</div>`;
+  }
+};
+
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function showToast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className=`toast ${type} show`;
+  setTimeout(()=>t.classList.remove('show'),4000);
+}
+
+loadHistory();
+</script>
+</body>
+</html>
